@@ -1001,7 +1001,6 @@
 
     .page-content { position: relative; z-index: 1; }
 
-    /* FIXED CLEAN DOCUMENT HEADER */
     .doc-header {
       display: flex;
       justify-content: space-between;
@@ -1200,14 +1199,54 @@
       .watermark { font-size: 36pt; }
     }
 
+    @page {
+      size: A4 portrait;
+      margin: 0;
+    }
+
     @media print {
-      body { background: #fff; }
-      .login-overlay, .mobile-topbar, .mobile-backdrop, .nav-sidebar, .sidebar, .no-print { display: none !important; }
-      .app-wrapper, .workspace, .generator-workspace { display: block !important; }
-      .preview-container { padding: 0; gap: 0; }
-      .page-a4 { width: 210mm; min-height: 296mm; padding: 12mm 15mm 14mm 15mm; box-shadow: none; margin: 0; page-break-after: always; }
+      html, body {
+        width: 210mm;
+        background: #fff !important;
+        overflow: visible !important;
+      }
+      .login-overlay, .mobile-topbar, .mobile-backdrop, .nav-sidebar, .sidebar, .no-print {
+        display: none !important;
+      }
+      .app-wrapper, .workspace {
+        display: block !important;
+        width: 100% !important;
+        min-height: auto !important;
+      }
+      body:not(.printing-ks) .generator-workspace {
+        display: block !important;
+        width: 100% !important;
+      }
+      .preview-container {
+        display: block !important;
+        width: 100% !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        gap: 0 !important;
+        overflow: visible !important;
+      }
+      .page-a4 {
+        width: 210mm !important;
+        min-height: 294mm !important;
+        max-height: 296mm !important;
+        padding: 11mm 14mm 12mm 14mm !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+        page-break-after: always;
+        break-after: page;
+      }
       .page-a4.hidden-section { display: none !important; }
-      .page-a4:last-child { page-break-after: auto; }
+      .page-a4:last-child {
+        page-break-after: auto !important;
+        break-after: auto !important;
+      }
     }
   </style>
 </head>
@@ -1275,7 +1314,6 @@
 
         <div class="nav-section-caption" style="margin-top: 8px;">Produk Asuransi</div>
         <ul class="nav-menu">
-          <!-- PRODUK 1: MPAR (EXPANDABLE) -->
           <li class="nav-product-group expanded" id="groupMpar">
             <button type="button" class="nav-product-btn active-product" onclick="toggleProductGroup('groupMpar')">
               <span class="nav-item-left">
@@ -1301,7 +1339,6 @@
             </ul>
           </li>
 
-          <!-- PRODUK 2: TRAVEL -->
           <li class="nav-product-group" id="groupTravel">
             <button type="button" class="nav-product-btn" onclick="switchNav('TRAVEL')">
               <span class="nav-item-left">
@@ -1312,7 +1349,6 @@
             </button>
           </li>
 
-          <!-- PRODUK 3: PA -->
           <li class="nav-product-group" id="groupPa">
             <button type="button" class="nav-product-btn" onclick="switchNav('PA')">
               <span class="nav-item-left">
@@ -1356,7 +1392,7 @@
         <div id="mobileTopbarLogo"></div>
       </header>
 
-      <!-- 0. BERANDA KOSONGAN (WELCOME + BACKGROUND) -->
+      <!-- 0. BERANDA KOSONGAN -->
       <section class="portal-view" id="viewBeranda" style="display: block;">
         <div class="home-blank-canvas">
           <div class="home-welcome-only">Welcome</div>
@@ -1467,7 +1503,7 @@
         <div id="uwQueueContainer"></div>
       </section>
 
-      <!-- 4. MPAR -> PENAWARAN KERJASAMA PEMASARAN (PARTNERSHIP PROPOSAL) -->
+      <!-- 4. MPAR -> PENAWARAN KERJASAMA PEMASARAN -->
       <section class="portal-view" id="viewKerjasama" style="display: none;">
         <div class="portal-header">
           <div>
@@ -1563,7 +1599,6 @@
               </div>
             </div>
 
-            <!-- OPSI A: FLAT RATE -->
             <div id="ksFlatRatePanel" class="tier-builder-box" style="display:none;">
               <div class="grid-2">
                 <div class="form-group" style="margin-bottom:0;">
@@ -1577,12 +1612,11 @@
               </div>
             </div>
 
-            <!-- OPSI B: CUSTOM TIERING -->
             <div id="ksTieringPanel" class="tier-builder-box">
               <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
                 <div>
                   <strong style="font-size:12px; color:var(--bca-navy);">Tabel Custom Tiering Premi Asuransi</strong>
-                  <div style="font-size:11px; color:#475569;">Premi otomatis dihitung dari: <strong>Rate (%) &times; Batas Atas Harga Barang &times; Tahun Periode</strong> (otomatis menambah kolom ke kanan jika lebih dari 1 periode dipilih).</div>
+                  <div style="font-size:11px; color:#475569;">Premi otomatis dihitung dari: <strong>Rate (%) &times; Batas Atas Harga Barang &times; Tahun Periode</strong>.</div>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                   <label style="font-size:11px; font-weight:600; color:#334155;">Default Rate (%):</label>
@@ -1678,14 +1712,11 @@
             </div>
           </div>
 
-          <!-- PREVIEW DOKUMEN PROPOSAL KERJASAMA PEMASARAN (ISOLATED FROM QS) -->
           <div id="ksPdfDocumentArea">
             <div class="page-a4 ks-pdf-sheet" style="width: 100%; min-height: auto; padding: 18px;">
               <div class="page-content">
-                <!-- HEADER EXISTING (TIDAK DIUBAH) -->
                 <div class="doc-header" data-header-bar></div>
 
-                <!-- HERO BANNER PROPOSAL -->
                 <div class="proposal-hero-banner">
                   <div>
                     <h2 id="outKsDocTitle">PENAWARAN KERJASAMA PEMASARAN</h2>
@@ -1697,7 +1728,6 @@
                   </div>
                 </div>
 
-                <!-- 1. EXECUTIVE SUMMARY -->
                 <div class="proposal-sec-title" id="outKsSec1Title">1. Executive Summary &amp; Skema Kerjasama</div>
                 <div class="exec-summary-card">
                   <p id="outKsExecSummary" style="margin-bottom:8px;"></p>
@@ -1709,7 +1739,6 @@
                   </div>
                 </div>
 
-                <!-- 2. SIMULASI POTENSI PENDAPATAN PARTNER -->
                 <div class="proposal-sec-title" id="outKsSec2Title">2. Simulasi Potensi Pendapatan Partner</div>
                 <div class="sim-cards-grid">
                   <div class="sim-highlight-card">
@@ -1761,7 +1790,6 @@
                   </tbody>
                 </table>
 
-                <!-- 3. LAMPIRAN SPESIFIKASI PRODUK & TABEL PREMI/TIERING -->
                 <div class="proposal-sec-title" id="outKsSec3Title">3. Lampiran Spesifikasi Produk &amp; Struktur Premi</div>
                 <table class="spec-table">
                   <tr>
@@ -1786,7 +1814,6 @@
                   </tr>
                 </table>
 
-                <!-- TABEL TIERING PREMI (MULTI-PERIODE KE KANAN) ATAU FLAT RATE -->
                 <div id="outKsTieringBlock">
                   <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:6px;">
                     <strong style="font-size:9.8pt;" id="outKsTierTitle">Tiering Premi Asuransi</strong>
@@ -1807,7 +1834,6 @@
                   </div>
                 </div>
 
-                <!-- PENGECUALIAN DAN KETENTUAN LAINNYA (SESUAI GAMBAR) -->
                 <div class="ks-clauses-box">
                   <div style="font-weight:700;" id="outKsExclTitle">Pengecualian dan Ketentuan Lainnya :</div>
                   <ul class="ks-clauses-list" id="outKsExclList"></ul>
@@ -1817,7 +1843,6 @@
                   <span id="outKsClosingText">Demikian penawaran kerjasama pemasaran ini kami sampaikan. Atas perhatian dan kerja sama yang baik, kami ucapkan terima kasih.</span>
                 </div>
 
-                <!-- TANDA TANGAN BCAINSURANCE & PARTNER -->
                 <div class="sign-grid" style="margin-top:14px;">
                   <div style="font-size:8.8pt;">
                     <div>Jakarta, <span class="out-ks-sig-date">-</span></div>
@@ -1843,7 +1868,6 @@
                 </div>
               </div>
 
-              <!-- FOOTER EXISTING (TIDAK DIUBAH & TANPA WATERMARK LINK) -->
               <div class="doc-footer" data-footer-bar></div>
             </div>
           </div>
@@ -2959,6 +2983,13 @@
         item.snapshot.uwStatus = decision;
         item.snapshot.uwNote = uwNote;
       }
+
+      // Sinkronkan status ke form aktif bila No. QS cocok
+      const activeQsNo = (document.getElementById("inQsNo")?.value || "").trim();
+      if (activeQsNo && item.qsNo && activeQsNo === item.qsNo) {
+        setUwStatusDisplay(decision, uwNote);
+      }
+
       upsertQsTrackerEntry(item.snapshot, item.title, decision === "APPROVED" ? "APPROVED" : "REJECTED", uwNote);
       renderBadges();
       renderUwQueueView();
@@ -2968,9 +2999,14 @@
     function openUwItemInQs(id) {
       const item = getUwQueue().find(q => q.id === id);
       if (!item || !item.snapshot) return;
+      const syncedSnap = {
+        ...item.snapshot,
+        uwStatus: item.status || item.snapshot.uwStatus || "NONE",
+        uwNote: item.uwNote || item.snapshot.uwNote || ""
+      };
       switchNav("MPAR_QS");
-      applyQsSnapshot(item.snapshot, item.title);
-      document.getElementById("qsModeBanner").textContent = `QS ${item.qsNo} — Status: ${item.status}`;
+      applyQsSnapshot(syncedSnap, item.title);
+      document.getElementById("qsModeBanner").textContent = `QS ${item.qsNo} — Status: ${syncedSnap.uwStatus}`;
     }
 
     function renderUwQueueView() {
@@ -3133,7 +3169,7 @@
       document.getElementById("qsModeBanner").textContent = `QS ${found.qsNo} — ${found.offerName}`;
     }
 
-    /* ================= PENAWARAN KERJASAMA PEMASARAN (MULTI-PERIODE + TIERING + SIMULASI + BS APPROVAL) ================= */
+    /* ================= PENAWARAN KERJASAMA PEMASARAN ================= */
     let ksTierRows = getDefaultKsTiers();
     let ksAutoExclSync = true;
 
@@ -3448,7 +3484,6 @@
       }
       const exclRaw = document.getElementById("ksExclusionsText")?.value || getDefaultKsExclusions(lang, d.company);
 
-      // Labels & Titles
       document.getElementById("outKsDocTitle").textContent = t.docTitle;
       document.getElementById("outKsPartnerPrefix").textContent = t.partnerPrefix;
       document.getElementById("outKsPartnerCompany").textContent = partnerName;
@@ -3823,7 +3858,7 @@
         pagebreak: { mode: ["css", "legacy"] }
       };
       if (typeof html2pdf !== "undefined") {
-        html2pdf().set(opt).from(element).save();
+        html2pdf().set(opt).from(element).save().catch(() => printKerjasamaDoc());
       } else {
         printKerjasamaDoc();
       }
@@ -4518,19 +4553,20 @@
         return;
       }
       const element = document.getElementById("pdfDocumentArea");
+      if (!element) return;
       const qsNo = (document.getElementById("inQsNo").value || "MPAR_QS").replace(/[^a-zA-Z0-9_-]/g, "_");
       const opt = {
-        margin: 0,
+        margin: [2, 2, 2, 2],
         filename: `${qsNo}_BCAinsurance.pdf`,
         image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, logging: false },
+        html2canvas: { scale: 2, useCORS: true, logging: false, scrollY: 0 },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
         pagebreak: { mode: ["css", "legacy"] }
       };
       if (typeof html2pdf !== "undefined") {
-        html2pdf().set(opt).from(element).save();
+        html2pdf().set(opt).from(element).save().catch(() => printApprovedDoc());
       } else {
-        window.print();
+        printApprovedDoc();
       }
     }
 
