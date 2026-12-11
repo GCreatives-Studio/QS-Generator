@@ -970,9 +970,9 @@
 
     .page-a4 {
       width: 210mm;
-      min-height: 296mm;
+      min-height: 292mm;
       background: #fff;
-      padding: 12mm 15mm 14mm 15mm;
+      padding: 11mm 14mm 12mm 14mm;
       box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
       position: relative;
       display: flex;
@@ -981,6 +981,39 @@
       color: #000;
       font-size: 9.4pt;
       line-height: 1.38;
+    }
+
+    body.exporting-pdf .preview-container {
+      padding: 0 !important;
+      margin: 0 !important;
+      gap: 0 !important;
+      display: block !important;
+      width: 210mm !important;
+      background: #fff !important;
+    }
+
+    body.exporting-pdf .page-a4 {
+      width: 210mm !important;
+      height: 295mm !important;
+      min-height: 295mm !important;
+      max-height: 295mm !important;
+      padding: 10mm 14mm 10mm 14mm !important;
+      box-shadow: none !important;
+      margin: 0 !important;
+      overflow: hidden !important;
+      page-break-inside: avoid !important;
+      break-inside: avoid !important;
+      page-break-after: always !important;
+      break-after: page !important;
+    }
+
+    body.exporting-pdf .page-a4.last-visible-page {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+
+    body.exporting-pdf .page-a4.hidden-section {
+      display: none !important;
     }
 
     .page-a4.hidden-section { display: none !important; }
@@ -1534,12 +1567,12 @@
                 </select>
               </div>
               <div class="form-group">
-                <label>No. Quotation Slip (QS)</label>
-                <input type="text" id="ksQsNo" placeholder="Contoh: 018/QS/BCAI-MKT/XI/2026" oninput="renderKerjasama()" />
+                <label>No. QS (Input No. saja, auto format)</label>
+                <input type="text" id="ksQsNo" placeholder="Contoh: 001" oninput="renderKerjasama()" />
               </div>
               <div class="form-group">
                 <label>Tanggal Dokumen</label>
-                <input type="text" id="ksOfferDate" placeholder="Contoh: 28 November 2026" oninput="renderKerjasama()" />
+                <input type="text" id="ksOfferDate" placeholder="Contoh: 11 December 2026" oninput="renderKerjasama()" />
               </div>
               <div class="form-group">
                 <label>Nama Perusahaan Partner</label>
@@ -1998,12 +2031,14 @@
             </div>
             <div class="grid-2">
               <div class="form-group">
-                <label>Document No.</label>
-                <input type="text" id="inQsNo" placeholder="Nomor dokumen QS" oninput="renderAll()" />
+                <label>No. Urut QS (Auto Format)</label>
+                <input type="text" id="inQsSeq" placeholder="Contoh: 001 atau 1344" oninput="syncFormattedQsNo(); renderAll();" />
+                <input type="hidden" id="inQsNo" />
+                <div id="qsAutoPreviewHint" style="font-size:10.5px; color:#005baa; font-weight:600; margin-top:3px; word-break:break-all;">001/QS/MPO/BCAInsurance/12/2026</div>
               </div>
               <div class="form-group">
                 <label>Document Date</label>
-                <input type="text" id="inDocDate" placeholder="Contoh: 28 November 2026" oninput="renderAll()" />
+                <input type="text" id="inDocDate" placeholder="Contoh: 11 December 2026" oninput="syncFormattedQsNo(); renderAll();" />
               </div>
             </div>
             <div class="form-group">
@@ -2229,10 +2264,16 @@
               </table>
 
               <div class="premi-box">
-                <div style="font-weight:700; margin-bottom:6px;">
-                  <span class="t-lbl-rate">Rate</span> <span class="out-annual-rate"></span> <span class="t-per-annum">per annum</span>
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-weight:700; margin-bottom:6px; padding-bottom:5px; border-bottom:1px dashed #cbd5e1;">
+                  <div><span class="t-lbl-rate">Rate</span>: <span class="out-annual-rate"></span>% <span class="t-per-annum">per annum</span></div>
+                  <div style="font-size:8.6pt; color:#0f294a;"><span class="t-lbl-annual-premi">Premi per Tahun</span>: Rp <span class="out-annual-premi"></span></div>
                 </div>
                 <table class="premi-table">
+                  <tr>
+                    <td><span class="t-lbl-annual-row">Annual Premi (1 Year)</span> (<span class="out-annual-rate"></span>% <span class="t-of-tsi">of TSI</span>)</td>
+                    <td class="curr">Rp</td>
+                    <td class="num out-annual-premi"></td>
+                  </tr>
                   <tr>
                     <td><span class="t-lbl-gross">Gross Premi</span> (<span class="out-total-rate"></span>% <span class="t-of-tsi">of TSI</span>)</td>
                     <td class="curr">Rp</td>
@@ -2779,6 +2820,85 @@
       localStorage.setItem(KS_LIST_KEY, JSON.stringify(list));
     }
 
+    /* ================= AUTO FORMAT NO. QS ================= */
+    function parseMonthYearFromDocDate(dateStr) {
+      const now = new Date();
+      let mm = String(now.getMonth() + 1).padStart(2, "0");
+      let yyyy = String(now.getFullYear());
+      const raw = String(dateStr || "").trim();
+      if (!raw) return { mm, yyyy };
+
+      const yearMatch = raw.match(/\b(20\d{2}|19\d{2})\b/);
+      if (yearMatch) yyyy = yearMatch[1];
+
+      const monthMap = {
+        jan: "01", january: "01", januari: "01",
+        feb: "02", february: "02", februari: "02",
+        mar: "03", march: "03", maret: "03",
+        apr: "04", april: "04",
+        may: "05", mei: "05",
+        jun: "06", june: "06", juni: "06",
+        jul: "07", july: "07", juli: "07",
+        aug: "08", august: "08", agustus: "08", agt: "08",
+        sep: "09", sept: "09", september: "09",
+        oct: "10", october: "10", oktober: "10", okt: "10",
+        nov: "11", november: "11",
+        dec: "12", december: "12", desember: "12", des: "12"
+      };
+
+      const lower = raw.toLowerCase();
+      for (const [k, v] of Object.entries(monthMap)) {
+        const re = new RegExp(`\\b${k}\\b`, "i");
+        if (re.test(lower)) {
+          mm = v;
+          return { mm, yyyy };
+        }
+      }
+
+      const slashMatch = raw.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](20\d{2}|19\d{2})$/);
+      if (slashMatch) {
+        const p1 = parseInt(slashMatch[1], 10);
+        const p2 = parseInt(slashMatch[2], 10);
+        const mNum = p1 > 12 ? p2 : p1;
+        if (mNum >= 1 && mNum <= 12) mm = String(mNum).padStart(2, "0");
+      }
+      return { mm, yyyy };
+    }
+
+    function formatAutoQsNumber(rawSeqInput, docDateStr) {
+      const clean = String(rawSeqInput || "").trim();
+      const { mm, yyyy } = parseMonthYearFromDocDate(docDateStr);
+      if (!clean) return "";
+      if (clean.includes("/")) {
+        const parts = clean.split("/");
+        if (parts.length >= 6) {
+          parts[parts.length - 2] = mm;
+          parts[parts.length - 1] = yyyy;
+          return parts.join("/");
+        }
+        return clean;
+      }
+      return `${clean}/QS/MPO/BCAInsurance/${mm}/${yyyy}`;
+    }
+
+    function syncFormattedQsNo() {
+      const seqEl = document.getElementById("inQsSeq");
+      const hiddenEl = document.getElementById("inQsNo");
+      const dateEl = document.getElementById("inDocDate");
+      const hintEl = document.getElementById("qsAutoPreviewHint");
+      if (!seqEl || !hiddenEl) return;
+      const rawSeq = seqEl.value.trim();
+      const dateVal = dateEl ? dateEl.value : "";
+      const formatted = formatAutoQsNumber(rawSeq, dateVal);
+      hiddenEl.value = formatted;
+      if (hintEl) {
+        const { mm, yyyy } = parseMonthYearFromDocDate(dateVal);
+        hintEl.textContent = formatted
+          ? `Format Final: ${formatted}`
+          : `Contoh output: 001/QS/MPO/BCAInsurance/${mm}/${yyyy}`;
+      }
+    }
+
     /* ================= QS FORM SNAPSHOT & ACTIONS ================= */
     function captureCurrentQsSnapshot() {
       return {
@@ -2815,8 +2935,13 @@
       const s = { ...getBlankQsSnapshot(), ...(snap || {}) };
       document.getElementById("inLang").value = s.lang;
       document.getElementById("inDocMode").value = s.docMode;
-      document.getElementById("inQsNo").value = s.qsNo;
       document.getElementById("inDocDate").value = s.docDate;
+      const rawSavedQs = String(s.qsNo || "").trim();
+      const seqOnly = rawSavedQs.includes("/QS/MPO/BCAInsurance/") ? rawSavedQs.split("/")[0] : rawSavedQs;
+      const seqInp = document.getElementById("inQsSeq");
+      if (seqInp) seqInp.value = seqOnly;
+      document.getElementById("inQsNo").value = rawSavedQs;
+      syncFormattedQsNo();
       document.getElementById("inWording").value = s.wording || (s.lang === "ID" ? DEFAULT_WORDING_ID : DEFAULT_WORDING_EN);
       document.getElementById("inChannel").value = s.channel;
       document.getElementById("inInsured").value = s.insured;
@@ -3489,7 +3614,8 @@
       document.getElementById("outKsPartnerCompany").textContent = partnerName;
       document.getElementById("outKsPartnerSignCompany").textContent = partnerName;
       document.getElementById("outKsQsLabel").textContent = t.qsLabel;
-      document.getElementById("outKsQsNo").textContent = d.qsNo || "-";
+      const formattedKsQs = formatAutoQsNumber(d.qsNo, d.offerDate);
+      document.getElementById("outKsQsNo").textContent = formattedKsQs || "-";
       document.getElementById("outKsOfferDate").textContent = d.offerDate || "-";
       document.querySelectorAll(".out-ks-sig-date").forEach(el => { el.textContent = d.offerDate || "-"; });
 
@@ -3984,6 +4110,8 @@
         valDeductible: "As per Policy Wording / Special Terms",
         lblRate: "Rate",
         perAnnum: "per annum",
+        lblAnnualPremi: "Annual Premi",
+        lblAnnualRow: "Annual Premi (1 Year)",
         lblGross: "Gross Premi",
         ofTsi: "of TSI",
         lblDiscRow: "Discount",
@@ -4045,6 +4173,8 @@
         valDeductible: "Sesuai Wording Polis / Ketentuan Khusus",
         lblRate: "Rate",
         perAnnum: "per tahun",
+        lblAnnualPremi: "Premi per Tahun",
+        lblAnnualRow: "Premi per Tahun (1 Tahun)",
         lblGross: "Premi Bruto",
         ofTsi: "dari TSI",
         lblDiscRow: "Diskon",
@@ -4174,13 +4304,14 @@
       const stampFee = parseFloat(document.getElementById("inStampFee").value) || 0;
 
       const tsi = units * price;
+      const annualPremi = tsi * (annualRate / 100);
       const totalRatePct = +(annualRate * years).toFixed(4);
       const grossPremi = tsi * (totalRatePct / 100);
       const totalDiscount = grossPremi * (discountPct / 100);
       const netPremi = grossPremi - totalDiscount;
       const grandPremi = netPremi + policyFee + stampFee;
 
-      return { units, price, annualRate, years, discountPct, policyFee, stampFee, tsi, totalRatePct, grossPremi, totalDiscount, netPremi, grandPremi };
+      return { units, price, annualRate, annualPremi, years, discountPct, policyFee, stampFee, tsi, totalRatePct, grossPremi, totalDiscount, netPremi, grandPremi };
     }
 
     function calculateAndRender() {
@@ -4429,6 +4560,8 @@
       document.querySelectorAll(".t-val-deductible").forEach(el => el.textContent = t.valDeductible);
       document.querySelectorAll(".t-lbl-rate").forEach(el => el.textContent = t.lblRate);
       document.querySelectorAll(".t-per-annum").forEach(el => el.textContent = t.perAnnum);
+      document.querySelectorAll(".t-lbl-annual-premi").forEach(el => el.textContent = t.lblAnnualPremi);
+      document.querySelectorAll(".t-lbl-annual-row").forEach(el => el.textContent = t.lblAnnualRow);
       document.querySelectorAll(".t-lbl-gross").forEach(el => el.textContent = t.lblGross);
       document.querySelectorAll(".t-of-tsi").forEach(el => el.textContent = t.ofTsi);
       document.querySelectorAll(".t-lbl-disc-row").forEach(el => el.textContent = t.lblDiscRow);
@@ -4493,7 +4626,9 @@
       document.querySelectorAll(".out-tsi").forEach(el => el.textContent = formatRp(c.tsi));
       document.querySelectorAll(".out-period-text").forEach(el => el.textContent = getPeriodText());
 
+      syncFormattedQsNo();
       document.querySelectorAll(".out-annual-rate").forEach(el => el.textContent = c.annualRate);
+      document.querySelectorAll(".out-annual-premi").forEach(el => el.textContent = formatNum(c.annualPremi));
       document.querySelectorAll(".out-total-rate").forEach(el => el.textContent = c.totalRatePct);
       document.querySelectorAll(".out-gross-premi").forEach(el => el.textContent = formatNum(c.grossPremi));
       document.querySelectorAll(".out-disc-pct").forEach(el => el.textContent = c.discountPct);
@@ -4519,7 +4654,7 @@
       document.getElementById("specCovCondCell").textContent = `${t.valCoverage} — ${t.valLocation}`;
       document.getElementById("specPeriodCell").textContent = getPeriodText();
       document.getElementById("specIndemnityCell").textContent = lang === "ID" ? "Indemnitas sesuai syarat & ketentuan polis" : "Indemnity as per policy terms & conditions";
-      document.getElementById("specPremiCell").textContent = `${c.annualRate}% p.a. (${c.totalRatePct}% total) — Total Premi ${formatRp(c.grandPremi)}`;
+      document.getElementById("specPremiCell").textContent = `${c.annualRate}% p.a. (${formatRp(c.annualPremi)}/tahun) • ${c.totalRatePct}% total — Total Premi ${formatRp(c.grandPremi)}`;
       document.getElementById("specDeductibleCell").textContent = t.valDeductible;
       document.getElementById("specDeprCell").textContent = lang === "ID" ? "Sesuai ketentuan polis" : "As per policy wording";
       document.getElementById("specDiscCell").textContent = `${c.discountPct}% (${formatRp(c.totalDiscount)})${discNote ? ` — ${discNote}` : ""}`;
@@ -4552,20 +4687,38 @@
         alert("Download PDF hanya tersedia setelah pengajuan QS mendapatkan Approved UW.");
         return;
       }
+      syncFormattedQsNo();
       const element = document.getElementById("pdfDocumentArea");
       if (!element) return;
       const qsNo = (document.getElementById("inQsNo").value || "MPAR_QS").replace(/[^a-zA-Z0-9_-]/g, "_");
+
+      const visiblePages = [...element.querySelectorAll(".page-a4:not(.hidden-section)")];
+      visiblePages.forEach((p, idx) => {
+        p.classList.toggle("last-visible-page", idx === visiblePages.length - 1);
+      });
+      document.body.classList.add("exporting-pdf");
+
       const opt = {
-        margin: [2, 2, 2, 2],
+        margin: [0, 0, 0, 0],
         filename: `${qsNo}_BCAinsurance.pdf`,
         image: { type: "jpeg", quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, logging: false, scrollY: 0 },
+        html2canvas: { scale: 2, useCORS: true, logging: false, scrollY: 0, windowWidth: 794 },
         jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-        pagebreak: { mode: ["css", "legacy"] }
+        pagebreak: { mode: ["css"], after: ".page-a4:not(.last-visible-page)" }
       };
+
+      const cleanup = () => {
+        document.body.classList.remove("exporting-pdf");
+        visiblePages.forEach(p => p.classList.remove("last-visible-page"));
+      };
+
       if (typeof html2pdf !== "undefined") {
-        html2pdf().set(opt).from(element).save().catch(() => printApprovedDoc());
+        html2pdf().set(opt).from(element).save().then(cleanup).catch(() => {
+          cleanup();
+          printApprovedDoc();
+        });
       } else {
+        cleanup();
         printApprovedDoc();
       }
     }
@@ -4588,3 +4741,4 @@
   </script>
 </body>
 </html>
+Analyzing
