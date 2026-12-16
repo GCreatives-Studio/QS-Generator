@@ -2109,9 +2109,13 @@
               <label>Interest Insured</label>
               <input type="text" id="inInterest" placeholder="Contoh: Laptop / Peralatan" oninput="renderAll()" />
             </div>
-            <div class="form-group" style="margin-bottom: 0;">
+            <div class="form-group">
               <label>Brand / Category Spec</label>
               <input type="text" id="inBrandSpec" placeholder="Spesifikasi merek / kategori" oninput="renderAll()" />
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label>Deductible (Auto 10% min. Rp 100.000 — Editable)</label>
+              <input type="text" id="inDeductible" value="10% of claim amount (minimum IDR 100,000)" placeholder="10% of claim amount (minimum IDR 100,000)" oninput="renderAll()" />
             </div>
           </div>
 
@@ -2311,7 +2315,7 @@
                 <tr>
                   <td class="label-col t-lbl-deductible">DEDUCTIBLE</td>
                   <td class="colon-col">:</td>
-                  <td class="val-col t-val-deductible"></td>
+                  <td class="val-col out-deductible"></td>
                 </tr>
               </table>
 
@@ -2650,6 +2654,13 @@
     const DEFAULT_WORDING_EN = "Movable Property All Risk (MPAR)";
     const DEFAULT_WORDING_ID = "Asuransi Harta Benda Bergerak (Movable Property All Risk / MPAR)";
 
+    const DEFAULT_DEDUCTIBLE_EN = "10% of claim amount (minimum IDR 100,000)";
+    const DEFAULT_DEDUCTIBLE_ID = "10% dari nilai klaim (minimum Rp 100.000)";
+
+    function getDefaultDeductible(lang = "EN") {
+      return lang === "ID" ? DEFAULT_DEDUCTIBLE_ID : DEFAULT_DEDUCTIBLE_EN;
+    }
+
     const DEFAULT_CLAUSES_EN = [
       "1. Theft Exclusion: Loss or damage caused by theft or attempted theft without violent and forcible entry/exit is excluded.",
       "2. Mysterious Disappearance: Mysterious disappearance or unexplained shortage discovered during stocktaking is excluded.",
@@ -2705,6 +2716,7 @@
         insured: "",
         interest: "",
         brandSpec: "",
+        deductible: DEFAULT_DEDUCTIBLE_EN,
         units: 0,
         price: 0,
         rate: 0,
@@ -2740,6 +2752,7 @@
         insured: "PT Trijata Nusa",
         interest: "Laptop",
         brandSpec: "Laptop / Commercial Equipment",
+        deductible: DEFAULT_DEDUCTIBLE_EN,
         units: 100,
         price: 10000000,
         rate: 1.5,
@@ -2811,7 +2824,7 @@
     }
 
     function saveQsTracker(list) {
-      localStorage.setItem(QS_TRACKER_KEY, JSON.stringify(list));
+      localStorage.setItem(localStorage.setItem(QS_TRACKER_KEY, JSON.stringify(list));
     }
 
     function getDefaultKsTiers() {
@@ -2963,6 +2976,7 @@
         insured: document.getElementById("inInsured").value,
         interest: document.getElementById("inInterest").value,
         brandSpec: document.getElementById("inBrandSpec").value,
+        deductible: document.getElementById("inDeductible").value,
         units: document.getElementById("inUnits").value,
         price: document.getElementById("inPrice").value,
         rate: document.getElementById("inRate").value,
@@ -2999,6 +3013,7 @@
       document.getElementById("inInsured").value = s.insured;
       document.getElementById("inInterest").value = s.interest;
       document.getElementById("inBrandSpec").value = s.brandSpec;
+      document.getElementById("inDeductible").value = s.deductible || getDefaultDeductible(s.lang);
       document.getElementById("inUnits").value = s.units;
       document.getElementById("inPrice").value = s.price;
       document.getElementById("inRate").value = s.rate;
@@ -3161,7 +3176,6 @@
         item.snapshot.uwNote = uwNote;
       }
 
-      // Sinkronkan status ke form aktif bila No. QS cocok
       const activeQsNo = (document.getElementById("inQsNo")?.value || "").trim();
       if (activeQsNo && item.qsNo && activeQsNo === item.qsNo) {
         setUwStatusDisplay(decision, uwNote);
@@ -4159,7 +4173,7 @@
         lblPrice: "PRICE PER UNIT",
         lblTsi: "SUM INSURED",
         lblDeductible: "DEDUCTIBLE",
-        valDeductible: "As per Policy Wording / Special Terms",
+        valDeductible: DEFAULT_DEDUCTIBLE_EN,
         lblRate: "Rate",
         perAnnum: "per annum",
         lblAnnualPremi: "Annual Premi",
@@ -4222,7 +4236,7 @@
         lblPrice: "HARGA PER UNIT",
         lblTsi: "HARGA PERTANGGUNGAN",
         lblDeductible: "RISIKO SENDIRI",
-        valDeductible: "Sesuai Wording Polis / Ketentuan Khusus",
+        valDeductible: DEFAULT_DEDUCTIBLE_ID,
         lblRate: "Rate",
         perAnnum: "per tahun",
         lblAnnualPremi: "Premi per Tahun",
@@ -4322,6 +4336,13 @@
         const curWording = wordingBox.value.trim();
         if (!curWording || curWording === DEFAULT_WORDING_EN || curWording === DEFAULT_WORDING_ID || curWording === "Movable Property All Risk (MPAR)" || curWording === "Asuransi Harta Benda Bergerak (Movable Property All Risk / MPAR)") {
           wordingBox.value = lang === "ID" ? DEFAULT_WORDING_ID : DEFAULT_WORDING_EN;
+        }
+      }
+      const dedBox = document.getElementById("inDeductible");
+      if (dedBox) {
+        const curDed = dedBox.value.trim();
+        if (!curDed || curDed === DEFAULT_DEDUCTIBLE_EN || curDed === DEFAULT_DEDUCTIBLE_ID) {
+          dedBox.value = getDefaultDeductible(lang);
         }
       }
       const clausesBox = document.getElementById("inClauses");
@@ -4609,7 +4630,6 @@
       document.querySelectorAll(".t-lbl-price").forEach(el => el.textContent = t.lblPrice);
       document.querySelectorAll(".t-lbl-tsi").forEach(el => el.textContent = t.lblTsi);
       document.querySelectorAll(".t-lbl-deductible").forEach(el => el.textContent = t.lblDeductible);
-      document.querySelectorAll(".t-val-deductible").forEach(el => el.textContent = t.valDeductible);
       document.querySelectorAll(".t-lbl-rate").forEach(el => el.textContent = t.lblRate);
       document.querySelectorAll(".t-per-annum").forEach(el => el.textContent = t.perAnnum);
       document.querySelectorAll(".t-lbl-annual-premi").forEach(el => el.textContent = t.lblAnnualPremi);
@@ -4662,6 +4682,7 @@
       const insured = document.getElementById("inInsured")?.value || "";
       const interest = document.getElementById("inInterest")?.value || "";
       const brandSpec = document.getElementById("inBrandSpec")?.value || "";
+      const deductibleVal = document.getElementById("inDeductible")?.value.trim() || t.valDeductible;
       const discNote = document.getElementById("inDiscNote")?.value || "";
       const mktName = document.getElementById("inMarketingName")?.value || "";
       const mktEmail = document.getElementById("inMarketingEmail")?.value || "";
@@ -4673,6 +4694,7 @@
       document.querySelectorAll(".out-channel-upper").forEach(el => el.textContent = channel.toUpperCase());
       document.querySelectorAll(".out-insured").forEach(el => el.textContent = insured);
       document.querySelectorAll(".out-interest").forEach(el => el.textContent = interest);
+      document.querySelectorAll(".out-deductible").forEach(el => el.textContent = deductibleVal);
       document.querySelectorAll(".out-units").forEach(el => el.textContent = `${formatNum(c.units)} ${t.unitWord}`);
       document.querySelectorAll(".out-price").forEach(el => el.textContent = formatRp(c.price));
       document.querySelectorAll(".out-tsi").forEach(el => el.textContent = formatRp(c.tsi));
@@ -4707,7 +4729,7 @@
       document.getElementById("specPeriodCell").textContent = getPeriodText();
       document.getElementById("specIndemnityCell").textContent = lang === "ID" ? "Indemnitas sesuai syarat & ketentuan polis" : "Indemnity as per policy terms & conditions";
       document.getElementById("specPremiCell").textContent = `${c.annualRate}% p.a. (${formatRp(c.annualPremi)}/tahun) • ${c.totalRatePct}% total — Total Premi ${formatRp(c.grandPremi)}`;
-      document.getElementById("specDeductibleCell").textContent = t.valDeductible;
+      document.getElementById("specDeductibleCell").textContent = deductibleVal;
       document.getElementById("specDeprCell").textContent = lang === "ID" ? "Sesuai ketentuan polis" : "As per policy wording";
       document.getElementById("specDiscCell").textContent = `${c.discountPct}% (${formatRp(c.totalDiscount)})${discNote ? ` — ${discNote}` : ""}`;
       document.getElementById("specClaimMethodCell").textContent = lang === "ID" ? "Penyelesaian klaim sesuai prosedur & dokumen polis" : "Claim settlement per policy procedure & documents";
@@ -4808,7 +4830,6 @@
           });
           const img = canvas.toDataURL("image/jpeg", 0.98);
           if (i > 0) pdf.addPage("a4", "portrait");
-          // 1 halaman preview = 1 halaman PDF (tepat 210mm lebar, tinggi proporsional)
           pdf.addImage(img, "JPEG", 0, 0, 210, 210 * canvas.height / canvas.width);
         }
         pdf.save(`${qsNo}_BCAinsurance.pdf`);
@@ -4841,4 +4862,3 @@
   </script>
 </body>
 </html>
-Analyzing
