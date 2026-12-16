@@ -2824,7 +2824,7 @@
     }
 
     function saveQsTracker(list) {
-      localStorage.setItem(localStorage.setItem(QS_TRACKER_KEY, JSON.stringify(list));
+      localStorage.setItem(QS_TRACKER_KEY, JSON.stringify(list));
     }
 
     function getDefaultKsTiers() {
@@ -3094,7 +3094,7 @@
         data: snap
       });
       saveDrafts(drafts);
-      upsertQsTrackerEntry(snap, autoName, snap.uwStatus === "APPROVED" ? "APPROVED" : (snap.uwStatus === "PENDING" ? "PENDING_UW" : "DRAFT_ONLY"), snap.uwNote || "");
+      upsertQsTrackerEntry(snap, autoName, snap.uwStatus === "APPROVED" ? "APPROVED" : (snap.uwStatus === "PENDING" ? "PENDING_UW" : (snap.uwStatus === "REJECTED" ? "REJECTED" : "DRAFT_ONLY")), snap.uwNote || "");
       renderBadges();
       switchNav("MPAR_DRAFTS");
     }
@@ -4801,6 +4801,7 @@
         return;
       }
 
+      if (typeof syncFormattedQsNo === "function") syncFormattedQsNo();
       const qsNo = (document.getElementById("inQsNo").value || "MPAR_QS").replace(/[^a-zA-Z0-9_-]/g, "_");
       const btn = document.getElementById("btnDownloadPdf");
       const btnLabel = btn ? btn.textContent : "";
