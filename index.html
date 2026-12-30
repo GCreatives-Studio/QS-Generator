@@ -2034,6 +2034,66 @@
             <div style="height: 24px;"></div>
             <div class="doc-footer" data-footer-bar></div>
           </div>
+
+          <div style="margin-top:14px; padding-top:12px; border-top:1px solid #e2e8f0;">
+            <div class="form-group" style="margin-bottom:8px;">
+              <label>Atau Gunakan Link URL Publik Logo Utama (GitHub Raw / CDN)</label>
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <input type="url" id="inMainLogoUrl" placeholder="https://raw.githubusercontent.com/username/repo/main/logo.png" style="flex:1; min-width:220px;" />
+                <button type="button" class="btn btn-accent" onclick="saveMainLogoFromUrl()">Simpan URL Logo</button>
+                <button type="button" class="btn btn-reset" onclick="copyCurrentLogoBase64()">Copy Base64 Logo</button>
+              </div>
+              <div style="font-size:11px; color:#64748b; margin-top:4px;">
+                Agar logo tidak hilang saat link di-share ke orang lain, tanam URL publik atau hasil <strong>Copy Base64 Logo</strong> ke variabel <code>EMBEDDED_DEFAULT_LOGO</code> di dalam file HTML.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PANEL LIBRARY LAMPIRAN RIPLAY -->
+        <div class="data-card" style="max-width: 860px; margin-top: 18px;">
+          <div class="section-title"><span>Library Lampiran RIPLAY Produk (Upload File &amp; Link Publik)</span></div>
+          <p style="font-size:12px; color:#64748b; margin-bottom:12px;">
+            Simpan beberapa lampiran RIPLAY agar bisa dicentang dan tampil otomatis sebagai halaman lampiran di dokumen QS. Gunakan <strong>Link URL Publik</strong> (GitHub Raw / CDN / Google Drive direct link) agar tetap terbuka saat link portal di-share ke orang lain.
+          </p>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Nama / Judul RIPLAY</label>
+              <input type="text" id="inRiplayTitle" placeholder="Contoh: RIPLAY MPAR Umum 2026" />
+            </div>
+            <div class="form-group">
+              <label>Tipe File</label>
+              <select id="inRiplayType">
+                <option value="image/png">Gambar (PNG / JPG) — Paling cocok untuk Download PDF</option>
+                <option value="application/pdf">PDF Document</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Opsi 1: Link URL Publik (Disarankan untuk Share Publik)</label>
+              <div style="display:flex; gap:6px;">
+                <input type="url" id="inRiplayUrl" placeholder="https://raw.githubusercontent.com/.../riplay.png" />
+                <button type="button" class="btn btn-accent" style="white-space:nowrap;" onclick="addRiplayFromUrl()">+ Simpan Link</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Opsi 2: Upload File Lokal (PNG / JPG / PDF)</label>
+              <div style="display:flex; gap:6px;">
+                <input type="file" id="inRiplayFile" accept="image/png,image/jpeg,application/pdf" />
+                <button type="button" class="btn btn-primary" style="white-space:nowrap;" onclick="uploadRiplayToLibrary()">+ Upload</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:11px; color:#64748b; margin-bottom:12px;">
+            💡 <strong>Tips Permanen untuk Publik:</strong> Setelah menambahkan RIPLAY, klik <strong>Copy Kode JSON Library</strong> lalu tempel ke variabel <code>DEFAULT_PUBLIC_RIPLAYS</code> di dalam kode HTML agar semua orang yang membuka link langsung memiliki daftar RIPLAY tersebut.
+          </div>
+          <div class="data-card-actions" style="margin-bottom:12px;">
+            <button type="button" class="btn btn-reset" onclick="copyRiplayLibraryJson()">Copy Kode JSON Library</button>
+          </div>
+          <div id="riplayLibraryList"></div>
         </div>
       </section>
 
@@ -2221,6 +2281,16 @@
                   <span style="font-size:10.5px; color:#64748b;">Muncul di sisi BCAinsurance</span>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div class="section-box">
+            <div class="section-title">
+              <span>5b. Lampiran RIPLAY</span>
+              <button type="button" class="btn-reset" onclick="switchNav('TEMPLATE')">Kelola</button>
+            </div>
+            <div id="qsRiplayCheckboxes" style="display:flex; flex-direction:column; gap:6px; font-size:11.5px;">
+              <span style="color:#64748b;">Belum ada RIPLAY tersimpan.</span>
             </div>
           </div>
 
@@ -2493,13 +2563,20 @@
 
             <div class="doc-footer" data-footer-bar></div>
           </section>
+
+          <!-- HALAMAN LAMPIRAN RIPLAY OTOMATIS -->
+          <div id="riplayPagesContainer"></div>
         </main>
       </div>
     </div>
   </div>
 
   <script>
-    /* ================= LOGO & FALLBACK ================= */
+    /* ================= LOGO & FALLBACK (PUBLIK / BASE64 / URL) ================= */
+    // TIPS: Ganti isi EMBEDDED_DEFAULT_LOGO dengan link GitHub Raw publik atau string Base64 (data:image/png;base64,...)
+    // agar logo selalu muncul di browser siapa pun saat link di-share.
+    const EMBEDDED_DEFAULT_LOGO = "";
+
     const LOGO_CANDIDATES = [
       "logo bcai warna.png",
       "./logo bcai warna.png",
@@ -2530,7 +2607,7 @@
     }
 
     function getLogoSrc() {
-      return localStorage.getItem("bca_qs_mainLogo") || LOGO_CANDIDATES[0];
+      return localStorage.getItem("bca_qs_mainLogo") || EMBEDDED_DEFAULT_LOGO || LOGO_CANDIDATES[0];
     }
 
     function buildPngLogoImg(opts = {}) {
@@ -2579,13 +2656,23 @@
       return sessionStorage.getItem("bca_qs_user") || "mkt_bcai";
     }
 
+    function isBsUser() {
+      return getCurrentUser().toLowerCase() === "bs_bcai";
+    }
+
     function applyRoleUI() {
       const role = getCurrentRole();
       const user = getCurrentUser();
+      const canAccessUrlSettings = isBsUser();
       const userEl = document.getElementById("sidebarUserLabel");
       const roleEl = document.getElementById("sidebarRoleLabel");
       if (userEl) userEl.textContent = user;
       if (roleEl) roleEl.textContent = USERS[user]?.label || role;
+
+      const templateNav = document.querySelector('[data-nav="TEMPLATE"]');
+      if (templateNav) {
+        templateNav.style.display = canAccessUrlSettings ? "flex" : "none";
+      }
 
       const btnBsApprove = document.getElementById("btnBsApproveDirect");
       if (btnBsApprove) {
@@ -4100,8 +4187,14 @@
         renderKerjasama();
         renderKsMonitor();
       } else if (navKey === "TEMPLATE") {
+        if (!isBsUser()) {
+          alert("Menu Setting Header, Logo & File URL RIPLAY hanya dapat diakses oleh user bs_bcai.");
+          switchNav("BERANDA");
+          return;
+        }
         views.viewTemplate = true;
         renderBranding();
+        renderRiplayLibraryUI();
       } else if (navKey === "TRAVEL" || navKey === "PA") {
         views.viewComingSoon = true;
         const isPa = navKey === "PA";
@@ -4845,6 +4938,245 @@
       }
     }
 
+    /* ================= LIBRARY LAMPIRAN RIPLAY (PUBLIK URL + UPLOAD) ================= */
+    // TIPS: Tempel daftar RIPLAY publik (URL GitHub Raw / CDN / Base64) ke array di bawah
+    // agar langsung muncul untuk semua orang yang membuka link portal.
+    const DEFAULT_PUBLIC_RIPLAYS = [
+      // Contoh:
+      // {
+      //   id: "rip_default_1",
+      //   title: "RIPLAY MPAR Umum 2026",
+      //   mime: "image/png",
+      //   dataUrl: "https://raw.githubusercontent.com/USERNAME/REPO/main/riplay-mpar.png",
+      //   addedAt: "Default Publik",
+      //   sourceType: "URL"
+      // }
+    ];
+
+    const RIPLAY_KEY = "bca_mpar_riplay_library_v2";
+
+    function getRiplayLibrary() {
+      try {
+        const raw = localStorage.getItem(RIPLAY_KEY);
+        const saved = raw ? JSON.parse(raw) : [];
+        const savedIds = new Set(saved.map(x => x.id));
+        const merged = [...DEFAULT_PUBLIC_RIPLAYS.filter(x => !savedIds.has(x.id)), ...saved];
+        return merged;
+      } catch {
+        return [...DEFAULT_PUBLIC_RIPLAYS];
+      }
+    }
+
+    function saveRiplayLibrary(list) {
+      const defaultIds = new Set(DEFAULT_PUBLIC_RIPLAYS.map(x => x.id));
+      const onlyCustom = list.filter(x => !defaultIds.has(x.id));
+      localStorage.setItem(RIPLAY_KEY, JSON.stringify(onlyCustom));
+    }
+
+    function getSelectedRiplayIds() {
+      return [...document.querySelectorAll(".qs-riplay-cb:checked")].map(el => el.value);
+    }
+
+    function saveMainLogoFromUrl() {
+      if (!isBsUser()) {
+        alert("Akses ditolak: hanya user bs_bcai yang dapat mengubah pengaturan URL/file RIPLAY.");
+        return;
+      }
+      const urlEl = document.getElementById("inMainLogoUrl");
+      const url = (urlEl?.value || "").trim();
+      if (!url) {
+        alert("Masukkan URL publik gambar logo terlebih dahulu.");
+        return;
+      }
+      localStorage.setItem("bca_qs_mainLogo", url);
+      renderAll();
+      alert("URL Logo Utama berhasil disimpan. Agar permanen untuk semua pengunjung, tempel URL ini ke EMBEDDED_DEFAULT_LOGO di dalam kode HTML.");
+    }
+
+    function copyCurrentLogoBase64() {
+      if (!isBsUser()) {
+        alert("Akses ditolak: hanya user bs_bcai yang dapat mengubah pengaturan URL/file RIPLAY.");
+        return;
+      }
+      const src = localStorage.getItem("bca_qs_mainLogo") || "";
+      if (!src) {
+        alert("Belum ada logo kustom yang di-upload atau disimpan URL-nya.");
+        return;
+      }
+      copyTextValue(src, "Kode Logo (Base64/URL)");
+    }
+
+    function addRiplayFromUrl() {
+      if (!isBsUser()) {
+        alert("Akses ditolak: hanya user bs_bcai yang dapat mengubah pengaturan URL/file RIPLAY.");
+        return;
+      }
+      const titleEl = document.getElementById("inRiplayTitle");
+      const typeEl = document.getElementById("inRiplayType");
+      const urlEl = document.getElementById("inRiplayUrl");
+      const title = (titleEl?.value || "").trim();
+      const url = (urlEl?.value || "").trim();
+      const mime = typeEl?.value || (url.toLowerCase().includes(".pdf") ? "application/pdf" : "image/png");
+
+      if (!url) {
+        alert("Masukkan Link URL Publik RIPLAY terlebih dahulu.");
+        return;
+      }
+      const list = getRiplayLibrary();
+      list.push({
+        id: "rip_url_" + Date.now(),
+        title: title || "Lampiran RIPLAY",
+        mime,
+        dataUrl: url,
+        addedAt: new Date().toLocaleDateString("id-ID"),
+        sourceType: "URL"
+      });
+      saveRiplayLibrary(list);
+      if (titleEl) titleEl.value = "";
+      if (urlEl) urlEl.value = "";
+      renderRiplayLibraryUI();
+      renderRiplayCheckboxes();
+      alert("Link RIPLAY berhasil ditambahkan ke Library.");
+    }
+
+    function uploadRiplayToLibrary() {
+      if (!isBsUser()) {
+        alert("Akses ditolak: hanya user bs_bcai yang dapat mengubah pengaturan URL/file RIPLAY.");
+        return;
+      }
+      const titleEl = document.getElementById("inRiplayTitle");
+      const fileEl = document.getElementById("inRiplayFile");
+      const title = (titleEl?.value || "").trim();
+      const file = fileEl?.files?.[0];
+      if (!file) {
+        alert("Pilih file RIPLAY (PNG/JPG/PDF) terlebih dahulu.");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const list = getRiplayLibrary();
+          list.push({
+            id: "rip_file_" + Date.now(),
+            title: title || file.name,
+            mime: file.type || "image/png",
+            dataUrl: e.target.result,
+            addedAt: new Date().toLocaleDateString("id-ID"),
+            sourceType: "UPLOAD"
+          });
+          saveRiplayLibrary(list);
+          if (titleEl) titleEl.value = "";
+          if (fileEl) fileEl.value = "";
+          renderRiplayLibraryUI();
+          renderRiplayCheckboxes();
+          alert("File RIPLAY berhasil disimpan ke Library browser.");
+        } catch (err) {
+          alert("Ukuran file terlalu besar untuk penyimpanan browser. Kompres file atau gunakan Opsi 1 (Link URL Publik).");
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function deleteRiplayItem(id) {
+      if (!isBsUser()) {
+        alert("Akses ditolak: hanya user bs_bcai yang dapat mengubah pengaturan URL/file RIPLAY.");
+        return;
+      }
+      const list = getRiplayLibrary().filter(x => x.id !== id);
+      saveRiplayLibrary(list);
+      renderRiplayLibraryUI();
+      renderRiplayCheckboxes();
+      renderRiplayDocumentPages();
+    }
+
+    function copyRiplayLibraryJson() {
+      if (!isBsUser()) {
+        alert("Akses ditolak: hanya user bs_bcai yang dapat mengubah pengaturan URL/file RIPLAY.");
+        return;
+      }
+      const list = getRiplayLibrary();
+      copyTextValue(JSON.stringify(list, null, 2), "JSON Library RIPLAY");
+    }
+
+    function renderRiplayLibraryUI() {
+      const container = document.getElementById("riplayLibraryList");
+      if (!container) return;
+      const list = getRiplayLibrary();
+      if (!list.length) {
+        container.innerHTML = `<div style="font-size:12px; color:#64748b;">Belum ada lampiran RIPLAY tersimpan.</div>`;
+        return;
+      }
+      const defaultIds = new Set(DEFAULT_PUBLIC_RIPLAYS.map(x => x.id));
+      container.innerHTML = list.map(item => {
+        const isDefault = defaultIds.has(item.id);
+        const typeBadge = item.mime.includes("pdf") ? "PDF" : "Gambar";
+        const srcBadge = item.sourceType === "URL" ? "Link Publik" : "Upload Lokal";
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; border:1px solid #e2e8f0; border-radius:6px; margin-bottom:6px; background:#f8fafc;">
+            <div>
+              <strong style="font-size:12px; color:var(--bca-navy);">${escapeHtml(item.title)}</strong>
+              <div style="font-size:11px; color:#64748b;">${typeBadge} • ${srcBadge} • ${escapeHtml(item.addedAt || "-")}</div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <a href="${escapeAttr(item.dataUrl)}" target="_blank" rel="noopener" class="btn-reset" style="text-decoration:none;">Buka</a>
+              ${isDefault ? `<span style="font-size:10px; color:#15803d; font-weight:700;">Publik</span>` : `<button type="button" class="btn-reset" style="color:#dc2626;" onclick="deleteRiplayItem('${item.id}')">Hapus</button>`}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderRiplayCheckboxes() {
+      const box = document.getElementById("qsRiplayCheckboxes");
+      if (!box) return;
+      const list = getRiplayLibrary();
+      const prevChecked = new Set(getSelectedRiplayIds());
+      if (!list.length) {
+        box.innerHTML = `<span style="color:#64748b;">Belum ada RIPLAY. Klik "Kelola" untuk tambah.</span>`;
+        return;
+      }
+      box.innerHTML = list.map(item => `
+        <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-weight:600; color:#1e293b;">
+          <input type="checkbox" class="qs-riplay-cb" value="${item.id}" ${prevChecked.has(item.id) ? "checked" : ""} onchange="renderRiplayDocumentPages()" />
+          <span>${escapeHtml(item.title)}</span>
+        </label>
+      `).join("");
+    }
+
+    function renderRiplayDocumentPages() {
+      const container = document.getElementById("riplayPagesContainer");
+      if (!container) return;
+      const selectedIds = getSelectedRiplayIds();
+      const list = getRiplayLibrary().filter(item => selectedIds.includes(item.id));
+      if (!list.length) {
+        container.innerHTML = "";
+        return;
+      }
+
+      container.innerHTML = list.map(item => {
+        const isPdf = item.mime.includes("pdf") || (item.dataUrl || "").toLowerCase().includes(".pdf");
+        const contentHtml = isPdf
+          ? `<embed src="${escapeAttr(item.dataUrl)}" type="application/pdf" style="width:100%; height:235mm; border:1px solid #cbd5e1;" />
+             <div style="font-size:8pt; color:#475569; margin-top:4px;">Jika PDF tidak tampil di browser, buka langsung di: <a href="${escapeAttr(item.dataUrl)}" target="_blank" rel="noopener">${escapeHtml(item.title)}</a></div>`
+          : `<img src="${escapeAttr(item.dataUrl)}" alt="${escapeAttr(item.title)}" crossorigin="anonymous" style="width:100%; max-height:240mm; object-fit:contain; display:block; margin:0 auto;" />`;
+
+        return `
+          <section class="page-a4" style="margin-top:22px;">
+            <div class="page-content">
+              <div class="doc-header" data-header-bar></div>
+              <div style="font-weight:700; font-size:10pt; color:#0f294a; margin-bottom:8px; border-bottom:1px solid #cbd5e1; padding-bottom:4px;">
+                LAMPIRAN RIPLAY — ${escapeHtml(item.title)}
+              </div>
+              ${contentHtml}
+            </div>
+            <div class="doc-footer" data-footer-bar></div>
+          </section>
+        `;
+      }).join("");
+      renderBranding();
+    }
+
     window.addEventListener("DOMContentLoaded", () => {
       initSignaturePad();
       getDrafts();
@@ -4852,6 +5184,8 @@
       getKsList();
       applyQsSnapshot(getBlankQsSnapshot(), "");
       resetKerjasamaForm();
+      renderRiplayLibraryUI();
+      renderRiplayCheckboxes();
 
       if (sessionStorage.getItem("bca_qs_auth") === "true") {
         unlockApp();
